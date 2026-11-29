@@ -218,6 +218,10 @@ body {
     grid-template-columns: repeat(3, 1fr);
 }
 
+.form-grid.two-col {
+    grid-template-columns: repeat(2, 1fr);
+}
+
 .form-group {
     display: flex;
     flex-direction: column;
@@ -1040,7 +1044,8 @@ textarea:focus {
     .step-divider { margin: 0 1.25rem; }
     .generate-action { padding: 1rem 1.25rem 1.5rem; }
 
-    .form-grid.three-col { grid-template-columns: 1fr; gap: 1rem; }
+    .form-grid.three-col,
+    .form-grid.two-col { grid-template-columns: 1fr; gap: 1rem; }
 
     .bloom-grid { grid-template-columns: repeat(3, 1fr); gap: 0.6rem; }
 

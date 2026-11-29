@@ -392,6 +392,13 @@ document.addEventListener('DOMContentLoaded', () => {
                     'bentuk-soal'
                 ).value,
 
+            bahasa:
+                document.getElementById(
+                    'bahasa-soal'
+                ).value === 'en'
+                    ? 'en'
+                    : 'id',
+
             bloomDistribution:
                 bloomDist
         };
@@ -866,11 +873,11 @@ document.addEventListener('DOMContentLoaded', () => {
                     <div class="q-options">
 
                         <div class="q-option teacher-view${q.correctAnswer === 'A' ? ' correct' : ''}">
-                            <strong>A.</strong> Benar
+                            <strong>A.</strong> ${currentConfig.bahasa === 'en' ? 'True' : 'Benar'}
                         </div>
 
                         <div class="q-option teacher-view${q.correctAnswer === 'B' ? ' correct' : ''}">
-                            <strong>B.</strong> Salah
+                            <strong>B.</strong> ${currentConfig.bahasa === 'en' ? 'False' : 'Salah'}
                         </div>
 
                     </div>

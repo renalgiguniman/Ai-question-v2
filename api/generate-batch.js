@@ -58,7 +58,8 @@ export default async function handler(req, res) {
                         {
                             role: 'system',
                             content:
-                                'Anda adalah pembuat soal ujian profesional untuk kurikulum Indonesia. Selalu kembalikan respons dalam JSON valid.'
+                                'Anda adalah pembuat soal ujian profesional untuk kurikulum Indonesia. Selalu kembalikan respons dalam JSON valid. ' +
+                                languageRule(config)
                         },
                         {
                             role: 'user',
@@ -258,8 +259,8 @@ Gunakan _____ jika diperlukan.
 Buat soal BENAR/SALAH.
 
 Gunakan:
-A = Benar
-B = Salah
+A = ${isEnglish(config) ? 'True' : 'Benar'}
+B = ${isEnglish(config) ? 'False' : 'Salah'}
 `;
     }
 
@@ -301,6 +302,7 @@ KONTEKS:
 - Kelas: ${config.kelas}
 - Mata Pelajaran: ${config.mapel}
 - Bentuk Soal: ${bentuk}
+- Bahasa Soal: ${isEnglish(config) ? 'English (Bahasa Inggris)' : 'Bahasa Indonesia'}
 
 ${bentukInstruksi}
 
@@ -313,7 +315,7 @@ ATURAN WAJIB:
 2. Sesuaikan tingkat soal dengan kelas.
 3. Sesuaikan soal dengan level kognitif yang diminta.
 4. Jangan menulis "Bloom", "C1", "C2", "C3", "C4", "C5", atau "C6" di teks soal.
-5. Gunakan Bahasa Indonesia yang baku dan natural.
+5. ${languageRule(config)}
 6. Jangan membuat soal yang ambigu.
 7. Jangan memberikan penjelasan tambahan.
 8. Jangan menggunakan Markdown.
@@ -336,7 +338,7 @@ FORMAT OUTPUT:
         "D": "..."
       },
       "correctAnswer": "B",
-      "indicator": "Siswa dapat..."
+      "indicator": "${isEnglish(config) ? 'Students are able to...' : 'Siswa dapat...'}"
     }
   ]
 }
@@ -344,4 +346,20 @@ FORMAT OUTPUT:
 Pastikan array "questions" memiliki tepat
 ${blueprintItems.length} objek.
 `;
+}
+
+
+// ================================================================
+// BAHASA SOAL
+// ================================================================
+
+function isEnglish(config) {
+    return config && config.bahasa === 'en';
+}
+
+function languageRule(config) {
+    if (isEnglish(config)) {
+        return 'Tulis SELURUH output (teks soal, semua pilihan jawaban, kunci/panduan jawaban, dan indikator) dalam BAHASA INGGRIS (English) yang baku, jelas, dan sesuai tingkat kelas. Jangan mencampur dengan Bahasa Indonesia. Indikator diawali "Students are able to...".';
+    }
+    return 'Gunakan Bahasa Indonesia yang baku dan natural untuk seluruh output. Indikator diawali "Siswa dapat...".';
 }
