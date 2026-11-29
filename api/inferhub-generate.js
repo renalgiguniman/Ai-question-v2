@@ -58,7 +58,8 @@ export default async function handler(req, res) {
                         {
                             role: 'system',
                             content:
-                                'Anda adalah pembuat soal ujian profesional untuk kurikulum Indonesia (Kurikulum Merdeka). Selalu kembalikan respons dalam format JSON yang valid.'
+                                'Anda adalah pembuat soal ujian profesional untuk kurikulum Indonesia (Kurikulum Merdeka). Selalu kembalikan respons dalam format JSON yang valid. ' +
+                                languageRule(config)
                         },
                         {
                             role: 'user',
@@ -216,6 +217,9 @@ function buildPrompt(blueprintItem, config) {
     let bentukInstruksi = '';
     let jsonSchema = '';
 
+    const en = isEnglish(config);
+    const ind = en ? 'Students are able to...' : 'Siswa dapat...';
+
     if (
         bentuk === 'Pilihan Ganda' ||
         bentuk === 'Campuran'
@@ -225,7 +229,7 @@ function buildPrompt(blueprintItem, config) {
             `Buat soal PILIHAN GANDA dengan 4 pilihan (A, B, C, D). Satu jawaban benar. Pengecoh harus merepresentasikan kesalahan umum siswa.`;
 
         jsonSchema =
-            `{ "question": "...", "options": { "A": "...", "B": "...", "C": "...", "D": "..." }, "correctAnswer": "B", "indicator": "Siswa dapat..." }`;
+            `{ "question": "...", "options": { "A": "...", "B": "...", "C": "...", "D": "..." }, "correctAnswer": "B", "indicator": "${ind}" }`;
 
     } else if (bentuk === 'Essay') {
 
@@ -233,7 +237,7 @@ function buildPrompt(blueprintItem, config) {
             `Buat soal ESSAY yang menuntut siswa berpikir kritis. Sertakan panduan jawaban singkat di correctAnswer.`;
 
         jsonSchema =
-            `{ "question": "...", "options": { "A": "-", "B": "-", "C": "-", "D": "-" }, "correctAnswer": "Panduan jawaban...", "indicator": "Siswa dapat..." }`;
+            `{ "question": "...", "options": { "A": "-", "B": "-", "C": "-", "D": "-" }, "correctAnswer": "Panduan jawaban...", "indicator": "${ind}" }`;
 
     } else if (bentuk === 'Isian Singkat') {
 
@@ -241,15 +245,15 @@ function buildPrompt(blueprintItem, config) {
             `Buat soal ISIAN SINGKAT dengan garis kosong (_____). Jawaban hanya 1-3 kata atau angka.`;
 
         jsonSchema =
-            `{ "question": "_____ adalah ...", "options": { "A": "-", "B": "-", "C": "-", "D": "-" }, "correctAnswer": "jawaban singkat", "indicator": "Siswa dapat..." }`;
+            `{ "question": "_____ adalah ...", "options": { "A": "-", "B": "-", "C": "-", "D": "-" }, "correctAnswer": "jawaban singkat", "indicator": "${ind}" }`;
 
     } else if (bentuk === 'Benar/Salah') {
 
         bentukInstruksi =
-            `Buat soal BENAR/SALAH berupa pernyataan. Pilihan A = Benar, B = Salah.`;
+            `Buat soal BENAR/SALAH berupa pernyataan. Pilihan A = ${en ? 'True' : 'Benar'}, B = ${en ? 'False' : 'Salah'}.`;
 
         jsonSchema =
-            `{ "question": "Pernyataan...", "options": { "A": "Benar", "B": "Salah", "C": "-", "D": "-" }, "correctAnswer": "A", "indicator": "Siswa dapat..." }`;
+            `{ "question": "${en ? 'Statement...' : 'Pernyataan...'}", "options": { "A": "${en ? 'True' : 'Benar'}", "B": "${en ? 'False' : 'Salah'}", "C": "-", "D": "-" }, "correctAnswer": "A", "indicator": "${ind}" }`;
 
     } else if (bentuk === 'Menjodohkan') {
 
@@ -257,7 +261,7 @@ function buildPrompt(blueprintItem, config) {
             `Buat soal MENJODOHKAN. Kolom kiri: A-D (istilah/soal). Kolom kanan: 1-4 (definisi/jawaban, diacak). Sertakan kunci pasangan.`;
 
         jsonSchema =
-            `{ "question": "Jodohkan:\\nA. ...\\nB. ...\\nC. ...\\nD. ...\\nKolom kanan:\\n1. ...\\n2. ...\\n3. ...\\n4. ...", "options": { "A": "1", "B": "3", "C": "2", "D": "4" }, "correctAnswer": "A-1, B-3, C-2, D-4", "indicator": "Siswa dapat..." }`;
+            `{ "question": "${en ? 'Match the following:' : 'Jodohkan:'}\\nA. ...\\nB. ...\\nC. ...\\nD. ...\\n${en ? 'Right column:' : 'Kolom kanan:'}\\n1. ...\\n2. ...\\n3. ...\\n4. ...", "options": { "A": "1", "B": "3", "C": "2", "D": "4" }, "correctAnswer": "A-1, B-3, C-2, D-4", "indicator": "${ind}" }`;
     }
 
     return `
@@ -270,6 +274,7 @@ Buat SATU soal ujian untuk:
 - Level Bloom: ${blueprintItem.bloomLevel}
 - Tingkat Kesulitan: ${blueprintItem.difficulty}
 - Bentuk Soal: ${bentuk}
+- Bahasa Soal: ${en ? 'English (Bahasa Inggris)' : 'Bahasa Indonesia'}
 
 INSTRUKSI:
 
@@ -278,7 +283,7 @@ ${bentukInstruksi}
 ATURAN:
 
 1. Jangan tulis "Bloom", "C1", "C3" di teks soal.
-2. Gunakan Bahasa Indonesia baku.
+2. ${languageRule(config)}
 3. Soal harus sesuai tingkat kelas dan jenjang.
 4. Jangan memberikan penjelasan tambahan.
 5. Output harus berupa JSON valid.
@@ -290,4 +295,20 @@ Kembalikan HANYA JSON dengan format:
 
 ${jsonSchema}
 `;
+}
+
+
+// ================================================================
+// BAHASA SOAL
+// ================================================================
+
+function isEnglish(config) {
+    return config && config.bahasa === 'en';
+}
+
+function languageRule(config) {
+    if (isEnglish(config)) {
+        return 'Tulis SELURUH output (teks soal, semua pilihan jawaban, kunci/panduan jawaban, dan indikator) dalam BAHASA INGGRIS (English) yang baku, jelas, dan sesuai tingkat kelas. Jangan mencampur dengan Bahasa Indonesia. Indikator diawali "Students are able to...".';
+    }
+    return 'Gunakan Bahasa Indonesia yang baku dan natural untuk seluruh output. Indikator diawali "Siswa dapat...".';
 }
